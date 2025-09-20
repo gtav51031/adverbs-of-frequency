@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مراجعة الكلمات</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        .flip-container {
+            perspective: 1000px;
+        }
+        .flipper {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            position: relative;
+        }
+        .flip-container.flipped .flipper {
+            transform: rotateY(180deg);
+        }
+        .front, .back {
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            border-radius: 1rem;
+        }
+        .front {
+            z-index: 2;
+            transform: rotateY(0deg);
+            background-color: #ffffff;
+            border: 2px solid #3b82f6;
+        }
+        .back {
+            transform: rotateY(180deg);
+            background-color: #2563eb;
+            color: #ffffff;
+            border: 2px solid #2563eb;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="max-w-xl w-full">
+        <div id="word-card-container" class="flip-container rounded-2xl shadow-xl transition-transform duration-500 ease-in-out">
+            <div id="word-card-flipper" class="flipper w-full min-h-[300px]">
+                <!-- Card Front -->
+                <div class="front rounded-2xl shadow-lg flex-col text-center">
+                    <p class="text-4xl font-bold text-gray-800 mb-4" id="word-text"></p>
+                    <p class="text-lg text-gray-600" id="word-description"></p>
+                </div>
+                <!-- Card Back -->
+                <div class="back rounded-2xl shadow-lg flex-col text-center">
+                    <p class="text-4xl font-bold" id="translation-text"></p>
+                    <p class="text-lg mt-2" id="translation-description"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row justify-between items-center mt-8 space-y-4 sm:space-y-0 sm:space-x-4">
+            <button id="show-translation-btn" class="w-full sm:w-auto px-6 py-3 bg-blue-500 text-white font-semibold rounded-full shadow-lg hover:bg-blue-600 transition-colors duration-300">
+                إظهار الترجمة
+            </button>
+            <div class="flex space-x-2 w-full sm:w-auto">
+                <button id="previous-btn" class="w-1/2 sm:w-auto px-6 py-3 bg-gray-300 text-gray-800 font-semibold rounded-full hover:bg-gray-400 transition-colors duration-300">
+                    السابق
+                </button>
+                <button id="next-btn" class="w-1/2 sm:w-auto px-6 py-3 bg-green-500 text-white font-semibold rounded-full shadow-lg hover:bg-green-600 transition-colors duration-300">
+                    التالي
+                </button>
+            </div>
+        </div>
+
+        <div class="text-center text-gray-600 mt-6">
+            <span id="card-counter" class="text-lg font-bold"></span>
+        </div>
+    </div>
+
+    <script>
+        // Array of words and their translations extracted from the image
+        const words = [
+            { en: "hourly", ar: "كل ساعة" },
+            { en: "daily", ar: "يوميا" },
+            { en: "once a day", ar: "مرة في اليوم" },
+            { en: "five times a day", ar: "خمس مرات في اليوم" },
+            { en: "once a week", ar: "مرة في الأسبوع" },
+            { en: "monthly", ar: "شهريا" },
+            { en: "yearly", ar: "سنويا" },
+            { en: "rarely", ar: "نادرا" },
+            { en: "hardly", ar: "بالكاد" },
+            { en: "always", ar: "دائما" },
+            { en: "from time to time", ar: "من وقت لآخر" },
+            { en: "generally", ar: "عموما" },
+            { en: "frequently", ar: "كثيرا" },
+            { en: "usually", ar: "عادة" },
+            { en: "seldom", ar: "نادرا" },
+            { en: "often", ar: "عادة" },
+            { en: "perhaps", ar: "ربما" },
+            { en: "occasionally", ar: "بين الفينة والأخرى" },
+            { en: "barely", ar: "بصعوبة" },
+            { en: "scarcely", ar: "نادرا" },
+            { en: "normally", ar: "عادة" },
+            { en: "sometimes", ar: "بعض الأحيان" },
+            { en: "no sooner", ar: "لم يكد" },
+            { en: "repeatedly", ar: "متكرر" },
+            { en: "never", ar: "أبدا" },
+            { en: "now and then", ar: "بين الحين والآخر" },
+        ];
+
+        let currentWordIndex = 0;
+        const totalWords = words.length;
+
+        const cardFlipper = document.getElementById('word-card-flipper');
+        const wordText = document.getElementById('word-text');
+        const wordDescription = document.getElementById('word-description');
+        const translationText = document.getElementById('translation-text');
+        const translationDescription = document.getElementById('translation-description');
+        const cardCounter = document.getElementById('card-counter');
+        const showTranslationBtn = document.getElementById('show-translation-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const previousBtn = document.getElementById('previous-btn');
+
+        // Function to update the card content
+        function updateCard() {
+            const currentWord = words[currentWordIndex];
+            wordText.textContent = currentWord.en;
+            wordDescription.textContent = "What's the meaning?";
+            translationText.textContent = currentWord.ar;
+            translationDescription.textContent = "The meaning is...";
+            cardCounter.textContent = `${currentWordIndex + 1} / ${totalWords}`;
+            
+            // Reset card to front
+            document.getElementById('word-card-container').classList.remove('flipped');
+            showTranslationBtn.textContent = 'إظهار الترجمة';
+        }
+
+        // Event listener for showing the translation
+        showTranslationBtn.addEventListener('click', () => {
+            const cardContainer = document.getElementById('word-card-container');
+            cardContainer.classList.toggle('flipped');
+            if (cardContainer.classList.contains('flipped')) {
+                showTranslationBtn.textContent = 'إخفاء الترجمة';
+            } else {
+                showTranslationBtn.textContent = 'إظهار الترجمة';
+            }
+        });
+
+        // Event listener for the next button
+        nextBtn.addEventListener('click', () => {
+            currentWordIndex = (currentWordIndex + 1) % totalWords;
+            updateCard();
+        });
+
+        // Event listener for the previous button
+        previousBtn.addEventListener('click', () => {
+            currentWordIndex = (currentWordIndex - 1 + totalWords) % totalWords;
+            updateCard();
+        });
+
+        // Initial card setup
+        updateCard();
+    </script>
+</body>
+</html>
+
+
